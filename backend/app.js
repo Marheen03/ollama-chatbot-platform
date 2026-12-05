@@ -366,12 +366,19 @@ async function get_available_models() {
     return models;
 }
 
+// Short, readable chat title taken from the first message
+function make_title(message, max = 40) {
+    const chars = Array.from(message.replace(/\s+/g, " ").trim()); // code points, so emoji aren't cut in half
+    return chars.length > max ? chars.slice(0, max).join("").trimEnd() + "…" : chars.join("");
+}
+
 async function create_chat(user_id, model_id, title, initial_message, request_id) {
     const start = Date.now();
     const chat = await Chat.create({
         user_id: user_id,
         model_id: model_id,
-        title: title,
+        // the frontend sends the placeholder "New Chat" - replace it with the first message
+        title: (!title || title === "New Chat") ? make_title(initial_message) : title,
     });
     
     logger.logDbOperation('create', 'chat', Date.now() - start, true);
