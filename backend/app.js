@@ -178,9 +178,7 @@ async function main() {
 
             // Save user message
             await create_message(chatIdObj, "user", message, req.id);
-
             const model_name = (await Model.findById(chat.model_id)).model_name;
-            
             // Get response from Ollama
             const response = await get_response(model_name, chat._id, message, req.id);
             
@@ -490,7 +488,6 @@ async function get_response(model_name, chat_id, message, request_id) {
                 content: systemPrompt
             });
         }
-        processed_messages.push({ role: "user", content: message });
         
         const stream = await ollama.chat({
             model: model_name,

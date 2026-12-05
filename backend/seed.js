@@ -7,21 +7,10 @@ const url =
 
 const seedData = [
     {
-        model_name: "granite3.3:latest",
-        label: "Granite 3.3",
-        description: "Great for summarizing stuff.",
-    },
-    {
-        model_name: "llama3.1:latest",
-        label: "Llama 3.1",
+        model_name: "llama3.2:3b",
+        label: "Llama 3.2",
         description: "General purpose language model.",
-    },
-    {
-        model_name: "mistral:latest",
-        label: "Mistral",
-        description: "Good for programming tasks.",
-    },
-    // Add more models here
+    }
 ];
 
 const default_user = {

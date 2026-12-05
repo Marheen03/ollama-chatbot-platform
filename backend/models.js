@@ -28,16 +28,7 @@ const modelSchema = new mongoose.Schema(
             type: String,
             maxlength: [500, "Description cannot exceed 500 characters"],
             trim: true,
-        },
-        usage_count: {
-            type: Number,
-            default: 0,
-            min: [0, "Usage count cannot be negative"],
-        },
-        last_used_at: {
-            type: Date,
-            default: null,
-        },
+        }
     },
     {
         collection: "models",

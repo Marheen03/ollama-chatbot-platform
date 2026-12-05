@@ -7,9 +7,9 @@ The following commands should be typed in terminal:
 1. `mkdir -p .ollama es_data nginx-logs logs`
 2. `docker compose up -d --build`
 
-Since Ollama models won't be downloaded automatically, they should be downloaded after running the app and executing. This is simply done by the following command in terminal:
+Since Ollama model won't be downloaded automatically, it should be downloaded after running the app and executing. This is simply done by the following command in terminal:
 
-- `docker exec -it ollama ollama pull [FULL MODEL NAME]`
+- `docker exec -it ollama ollama pull llama3.2:3b`
 
 ---
 
