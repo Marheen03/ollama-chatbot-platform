@@ -36,3 +36,9 @@ coverage
 __screenshots__/
 
 .ollama/
+
+# Claude Code
+.claude/
+
+# Python
+__pycache__/

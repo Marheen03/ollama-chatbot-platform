@@ -1,0 +1,44 @@
+{
+  "sva tri": {
+    "macro_f1": 0.44715626518182594,
+    "accuracy": 0.56120826709062,
+    "f1_neutral": 0.7103016505406944,
+    "f1_positive": 0.5462962962962963,
+    "f1_frustration_anger": 0.08487084870848709,
+    "recall_neutral": 0.9136163982430454,
+    "recall_positive": 0.8805970149253731,
+    "recall_frustration_anger": 0.045275590551181105,
+    "ci95": [
+      0.41061707868408615,
+      0.47938165559132917
+    ],
+    "ms_per_msg": 0.001437051669807012,
+    "dev_macro_f1": 0.47526267402153927
+  },
+  "sva tri + DialMAGE": {
+    "macro_f1": 0.6302404799102422,
+    "accuracy": 0.6343402225755167,
+    "f1_neutral": 0.7084723148765844,
+    "f1_positive": 0.6875,
+    "f1_frustration_anger": 0.49474912485414235,
+    "recall_neutral": 0.7774524158125915,
+    "recall_positive": 0.8208955223880597,
+    "recall_frustration_anger": 0.41732283464566927,
+    "ci95": [
+      0.5894968507400037,
+      0.6682474721324115
+    ],
+    "ms_per_msg": 0.0016904189293931678,
+    "dev_macro_f1": 0.6018450813119997
+  },
+  "vecinska klasa": {
+    "macro_f1": 0.2345869826549888,
+    "accuracy": 0.5429252782193958,
+    "f1_neutral": 0.7037609479649665,
+    "f1_positive": 0.0,
+    "f1_frustration_anger": 0.0,
+    "recall_neutral": 1.0,
+    "recall_positive": 0.0,
+    "recall_frustration_anger": 0.0
+  }
+}

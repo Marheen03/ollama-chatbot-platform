@@ -1,0 +1,1 @@
+{"inacica": "samo ponavljanje, bez detektora", "dev_f1": 0.49718785151856015, "precision": 0.5577981651376147, "recall": 0.5984251968503937, "f1": 0.577397910731244, "avg_precision": 0.627169890381734, "razlika_ci95": [-0.07432707048570471, 0.05950323755662792], "params": {"alpha": 0.2, "repeat": 0.8, "enter": 0.1, "exit": 0.02}}

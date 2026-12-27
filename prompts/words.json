@@ -1,0 +1,16 @@
+{
+  "emotion": {
+    "neutral": "neutral",
+    "positive": "positive",
+    "frustration_anger": "frustration or anger",
+    "sadness": "sadness",
+    "fear": "worry or fear",
+    "unclear": "unclear"
+  },
+  "trend": {
+    "stabilno": "stable, no sign of growing frustration",
+    "pogorsanje": "frustration is growing",
+    "frustriran": "the user has been frustrated over several messages",
+    "oporavak": "the user was frustrated and is now calming down"
+  }
+}

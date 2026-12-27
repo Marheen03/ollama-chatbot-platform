@@ -1,0 +1,8 @@
+torch
+sentence-transformers
+scikit-learn
+pandas
+pyarrow
+matplotlib
+joblib
+pytest
