@@ -12,14 +12,19 @@ const MODELS_CACHE_KEY = 'ollama:models:list';
 const ollama = new Ollama({
     host: process.env.OLLAMA_HOST || 'http://localhost:11434'
 });
-const {
-    predictSentiment
-} = require("./sentiment");
+const { predictSentiment } = require("./sentiment");
 
 // Connection URL
 const url =
     process.env.MONGO_URL ||
     "mongodb://mongo1:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0";
+
+const EMOTION_MODE = process.env.EMOTION_MODE || "classifier";
+const SUPPORTED_EMOTION_MODES = ["classifier", "system_prompt"];
+if (!SUPPORTED_EMOTION_MODES.includes(EMOTION_MODE)) {
+    throw new Error(`Invalid EMOTION_MODE: ${EMOTION_MODE}`);
+}
+const USE_EMOTION_CLASSIFIER = EMOTION_MODE === "classifier";
 
 async function main() {
     logger.info('Starting application...', {
@@ -32,12 +37,22 @@ async function main() {
     logger.info("Connected successfully to MongoDB!");
 
     // Initialize Kafka for sentiment analysis
-    try {
-        await initKafka();
-        logger.info("Kafka initialized successfully");
-    } catch (err) {
-        logger.error("Failed to initialize Kafka", { error: err.message });
+    if (USE_EMOTION_CLASSIFIER) {
+        try {
+            await initKafka();
+            logger.info("Kafka initialized successfully");
+        } catch (err) {
+            logger.error("Failed to initialize Kafka", {
+                error: err.message
+            });
+            throw err;
+        }
+    } else {
+        logger.info("System-prompt emotion mode enabled. Kafka classification disabled.");
     }
+    logger.info("Emotion classification mode selected", {
+        emotion_mode: EMOTION_MODE
+    });
 
     // Ensure indexes are created
     const indexStart = Date.now();
@@ -176,11 +191,22 @@ async function main() {
                 return res.status(404).json({ error: "chat_not_found" });
             }
 
-            // Save user message
-            await create_message(chatIdObj, "user", message, req.id);
+            const emotion = await classifyEmotion(message);
+            await create_message(
+                chatIdObj,
+                "user",
+                message,
+                req.id,
+                emotion
+            );
             const model_name = (await Model.findById(chat.model_id)).model_name;
-            // Get response from Ollama
-            const response = await get_response(model_name, chat._id, message, req.id);
+            const response = await get_response(
+                model_name,
+                chat._id,
+                message,
+                req.id,
+                emotion
+            );
             
             logger.info("Message processed successfully", {
                 request_id: req.id,
@@ -384,21 +410,40 @@ async function create_chat(user_id, model_id, title, initial_message, request_id
     logger.logDbOperation('create', 'chat', Date.now() - start, true);
     
     const model = await Model.findById(model_id);
-    await create_message(chat._id, "user", initial_message, request_id);
-    const response = await get_response(model.model_name, chat._id, initial_message, request_id);
+    const emotion = await classifyEmotion(initial_message);
+    await create_message(
+        chat._id,
+        "user",
+        initial_message,
+        request_id,
+        emotion
+    );
+    const response = await get_response(
+        model.model_name,
+        chat._id,
+        initial_message,
+        request_id,
+        emotion
+    );
     
     return { chat: chat, response: response };
 }
 
-async function create_message(chat_id, role, content, request_id) {
-    const sentiment = await predictSentiment(content);
+async function classifyEmotion(message) {
+    if (!USE_EMOTION_CLASSIFIER) {
+        return null;
+    }
+    return await predictSentiment(message);
+}
+
+async function create_message(chat_id, role, content, request_id, emotion = null) {
     const start = Date.now();
 
     await Message.create({
         chat_id: chat_id,
         role: role,
         content: content,
-        sentiment
+        sentiment: emotion
     }).then(msg => {
         logger.logDbOperation('create', 'message', Date.now() - start, true);
         logger.info("Message saved", {
@@ -406,7 +451,7 @@ async function create_message(chat_id, role, content, request_id) {
             chat_id: chat_id.toString(),
             role,
             content_length: content.length,
-            sentiment: sentiment
+            sentiment: emotion
         });
 
         // Index in Elasticsearch
@@ -454,7 +499,7 @@ async function login(username, password) {
     return user;
 }
 
-async function get_response(model_name, chat_id, message, request_id) {
+async function get_response(model_name, chat_id, message, request_id, emotion = null) {
     const start = Date.now();
     logger.info("Calling Ollama API", {
         request_id,
@@ -465,35 +510,43 @@ async function get_response(model_name, chat_id, message, request_id) {
 
     try {
         const messages = await get_chat_messages(chat_id);
-        let processed_messages = [];
-        for (const message of messages) {
-            const filter_message = (({ role, content }) => ({ role, content }))(message);
-            processed_messages.push(filter_message);
-        }
+        let processed_messages = messages.map(({ role, content }) => ({
+            role, content
+        }));
 
-        const sentiment = await predictSentiment(message);
-        if (sentiment==="NEGATIVE") {
-            let systemPrompt = "User appears frustrated. Be concise, calm and helpful.";
-            logger.info("Negative sentiment detected, injecting system prompt", {
-                request_id,
-                chat_id: chat_id.toString(),
-                sentiment
-            });
+        let systemPrompt;
+        if (EMOTION_MODE === "classifier") {
+            if (emotion==="NEGATIVE") {
+                let systemPrompt = "User appears frustrated. Be concise, calm and helpful.";
+                logger.info("Negative sentiment detected, injecting system prompt", {
+                    request_id,
+                    chat_id: chat_id.toString(),
+                    emotion
+                });
+                processed_messages.unshift({
+                    role: "system",
+                    content: systemPrompt
+                });
+            } else if (emotion==="POSITIVE") {
+                let systemPrompt = "User is positive. Maintain friendly tone.";
+                logger.info("Positive sentiment detected, injecting system prompt", {
+                    request_id,
+                    chat_id: chat_id.toString(),
+                    emotion
+                });
+                processed_messages.unshift({
+                    role: "system",
+                    content: systemPrompt
+                });
+            }
+        } else {
+            /*
+            systemPrompt = BASE_PROMPT;
             processed_messages.unshift({
                 role: "system",
                 content: systemPrompt
             });
-        } else if (sentiment==="POSITIVE") {
-            let systemPrompt = "User is positive. Maintain friendly tone.";
-            logger.info("Positive sentiment detected, injecting system prompt", {
-                request_id,
-                chat_id: chat_id.toString(),
-                sentiment
-            });
-            processed_messages.unshift({
-                role: "system",
-                content: systemPrompt
-            });
+            */
         }
         
         const stream = await ollama.chat({
