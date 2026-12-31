@@ -49,7 +49,7 @@ services:
     environment:
       - RUN_SEED=true
       - NODE_ENV=production
-      - EMOTION_MODE=${EMOTION_MODE:-classifier}
+      - EMOTION_MODE=${EMOTION_MODE:-system_prompt}
       - MONGO_URL=mongodb://mongo1:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0
       - OLLAMA_HOST=http://ollama:11434
       - ELASTICSEARCH_URL=http://elasticsearch:9200
